@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: offline unit tests and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - name: Install project (locked)
+        run: uv sync --locked --extra dev
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Offline unit tests (no SQLite execution)
+        run: uv run pytest -m "not live" -q
+      - name: Build sdist and wheel
+        run: uv build
+
+  live:
+    name: live SQLite FTS5 tests and report check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.11.32"
+          enable-cache: true
+      - name: Install project (locked)
+        run: uv sync --locked --extra dev
+      - name: SQLite and FTS5 environment
+        run: uv run triggertrail info
+      - name: Live tests (real SQLite triggers, corpus scan, repro execution)
+        run: uv run pytest -m live -q
+      - name: Regenerate reports and check consistency with checked-in evidence
+        run: |
+          uv run python experiments/run_scan.py --out .runtime/reports
+          uv run python experiments/run_scan.py --check
+          for f in reports/repros/*.sql; do uv run triggertrail reproduce --repro "$f" > /dev/null; done
+          echo "all repro files reproduced"

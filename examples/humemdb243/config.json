@@ -1,0 +1,14 @@
+{
+  "id": "example_humemdb243",
+  "title": "Single-column external-content FTS5 with canonical triggers",
+  "description": "Example user input: schema SQL lives in schema.sql; writable/tokenized columns, rowid alias and probe queries are described here.",
+  "attribution": "Pattern from HumemDB issue #243 (https://github.com/humemai/humemdb/issues/243); trigger SQL written independently for TriggerTrail.",
+  "schema_file": "schema.sql",
+  "main_table": "doc",
+  "fts_table": "doc_fts",
+  "rowid_column": "id",
+  "writable_columns": ["body"],
+  "tokenized_columns": ["body"],
+  "unique_keys": [],
+  "queries": ["alpine", "betamax", "alp*"]
+}
